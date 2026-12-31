@@ -34,3 +34,10 @@ def simulate_regimes(transition: np.ndarray, days: int, rng: np.random.Generator
     for t in range(1, days):
         regimes[t] = rng.choice(n, p=transition[regimes[t - 1]])
     return regimes
+
+
+def simulate_returns(
+    regimes: np.ndarray, means: np.ndarray, vols: np.ndarray, rng: np.random.Generator
+) -> np.ndarray:
+    """Daily returns drawn from the normal distribution of each day's regime."""
+    return rng.normal(np.asarray(means)[regimes], np.asarray(vols)[regimes])

@@ -1,7 +1,12 @@
 import numpy as np
 import pytest
 
-from markov_regimes.chain import expected_durations, simulate_regimes, stationary_distribution
+from markov_regimes.chain import (
+    expected_durations,
+    simulate_regimes,
+    simulate_returns,
+    stationary_distribution,
+)
 
 # Calm days are followed by calm days 98% of the time, turbulent by turbulent 95%.
 TRANSITION = np.array([[0.98, 0.02], [0.05, 0.95]])
@@ -34,3 +39,28 @@ def test_simulation_is_reproducible():
     first = simulate_regimes(TRANSITION, 500, np.random.default_rng(7))
     second = simulate_regimes(TRANSITION, 500, np.random.default_rng(7))
     assert np.array_equal(first, second)
+
+
+def test_returns_have_the_mean_and_volatility_of_their_regime():
+    rng = np.random.default_rng(1)
+    regimes = simulate_regimes(TRANSITION, 100_000, rng)
+    returns = simulate_returns(regimes, [0.0008, -0.0010], [0.007, 0.020], rng)
+    for i, (mean, vol) in enumerate([(0.0008, 0.007), (-0.0010, 0.020)]):
+        in_regime = returns[regimes == i]
+        assert in_regime.mean() == pytest.approx(mean, abs=4 * vol / np.sqrt(len(in_regime)))
+        assert in_regime.std() == pytest.approx(vol, rel=0.02)
+
+
+def test_switching_regimes_create_volatility_clustering_and_fat_tails():
+    rng = np.random.default_rng(2)
+    regimes = simulate_regimes(TRANSITION, 100_000, rng)
+    returns = simulate_returns(regimes, [0, 0], [0.007, 0.020], rng)
+    squared = returns**2
+
+    def autocorrelation(x):
+        return np.corrcoef(x[:-1], x[1:])[0, 1]
+
+    kurtosis = np.mean(returns**4) / np.mean(squared) ** 2
+    assert abs(autocorrelation(returns)) < 0.02  # direction is unpredictable
+    assert autocorrelation(squared) > 0.15  # but big moves follow big moves
+    assert kurtosis > 4  # a single normal distribution has 3
