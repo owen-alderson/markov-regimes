@@ -23,7 +23,7 @@ def stationary_distribution(transition: np.ndarray) -> np.ndarray:
     """
     n = len(transition)
     equations = np.vstack([transition.T - np.eye(n), np.ones(n)])
-    return np.linalg.lstsq(equations, np.append(np.zeros(n), 1.0))[0]
+    return np.linalg.lstsq(equations, np.append(np.zeros(n), 1.0), rcond=None)[0]
 
 
 def simulate_regimes(transition: np.ndarray, days: int, rng: np.random.Generator) -> np.ndarray:
