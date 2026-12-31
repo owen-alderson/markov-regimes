@@ -24,3 +24,13 @@ def stationary_distribution(transition: np.ndarray) -> np.ndarray:
     n = len(transition)
     equations = np.vstack([transition.T - np.eye(n), np.ones(n)])
     return np.linalg.lstsq(equations, np.append(np.zeros(n), 1.0))[0]
+
+
+def simulate_regimes(transition: np.ndarray, days: int, rng: np.random.Generator) -> np.ndarray:
+    """A random path of regimes, one per day, starting from the long-run distribution."""
+    n = len(transition)
+    regimes = np.empty(days, dtype=int)
+    regimes[0] = rng.choice(n, p=stationary_distribution(transition))
+    for t in range(1, days):
+        regimes[t] = rng.choice(n, p=transition[regimes[t - 1]])
+    return regimes
